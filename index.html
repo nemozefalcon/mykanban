@@ -429,7 +429,7 @@ M.onclick=e=>{if(Date.now()-lastDrag<400)return;const b=e.target.closest('button
   if(a=='edit')return openEd(t);
   if(a=='close'){openId=null;return render()}
   if(a=='nudge')t.nud.push(iso(today()));
-  if(a=='got'){t.col='mine';if(!t.date){touch(t);return openEd(t)}}
+  if(a=='got')t.col='mine';
   if(a=='done'){mv(t,'done');openId=null}
   return touch(t)}
  if(car()){openId=openId==t.id?null:t.id;justOpened=openId;return render()}
@@ -460,7 +460,7 @@ function dragEnd(drop){if(!D)return;clearTimeout(D.tm);const d=D;D=null;if(!d.on
  d.g.remove();$$('.over').forEach(x=>x.classList.remove('over'));$('#hint').classList.remove('show');
  M.classList.remove('dragging');document.body.classList.remove('dragging');lastDrag=Date.now();
  const t=S.tasks.find(x=>x.id==d.id),c=d.tc;
- if(drop&&t&&c&&c.dataset.col!=t.col){mv(t,c.dataset.col);touch(t);if(t.col=='mine'&&!t.date)openEd(t)}else render()}
+ if(drop&&t&&c&&c.dataset.col!=t.col){mv(t,c.dataset.col);touch(t)}else render()}
 addEventListener('pointerup',()=>dragEnd(1));addEventListener('pointercancel',()=>dragEnd(0));
 
 /* ---- phone: menu + bin pager ---- */
@@ -483,7 +483,7 @@ function openEd(t,src){
  colUi();renderCl();$('#ed').showModal()}
 function colUi(){const v=$('#e_col').value,o=v=='others',m=v=='mine';$('#e_wr').hidden=!o;
  $('#e_dl').innerHTML=o?'Expected':m?'Due <span class="req" aria-hidden="true">*</span>':'Due';
- $('#e_date').required=m;$('#e_date').setAttribute('aria-required',m)}
+}
 $('#e_col').onchange=colUi;
 $('#e_tags').onclick=e=>{const p=e.target.closest('.tgb');if(p)p.setAttribute('aria-pressed',p.classList.toggle('on'))};
 $('#e_x').onclick=()=>$('#ed').close();

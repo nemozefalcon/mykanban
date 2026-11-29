@@ -51,7 +51,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 .ti{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-bottom:4px}
 .mu{color:var(--muted);margin:3px 0}
 .dp{display:inline-block;padding:0 8px;margin-left:2px;border-radius:999px;font-size:12px;font-weight:700;line-height:18px;vertical-align:1px;white-space:nowrap}
-.dp.soon{background:var(--soonbg);color:var(--soonink)}.dp.late{background:var(--latebg);color:var(--lateink)}
+.dp.soon{background:var(--soonbg);color:var(--soonink)}.req{color:var(--lateink);font-weight:700}.dp.need{background:var(--latebg);color:var(--lateink)}.dp.late{background:var(--latebg);color:var(--lateink)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .tags .tg{margin:0}
 .pill{padding:1px 12px;border-radius:999px;font-size:15px;border:1px solid var(--line2);line-height:1.5}
@@ -389,12 +389,14 @@ function card(t){
  if(t.col=='others'&&t.who)sm.push(esc(t.who));
  if(t.col=='done')sm.push('Done '+(t.done?sd(t.done):''));
  else if(t.date)sm.push(n<=1?dpill(n):sd(t.date));
+ else if(t.col=='mine')sm.push('<span class="dp need">* Due date needed</span>');
  if(L.length)sm.push(`<span class="sc">${IC.sm}${nd}/${L.length}</span>`);
  let h=`<div class="card${t.col=='done'?' dn':''}${openId===t.id?' open'+(justOpened===t.id?' anim':''):''}" data-id="${t.id}"${c?` style="--c:${c}"`:''}><div class="th"><div class="tw"><div class="ti">${esc(t.t)}</div><div class="sm">${sm.join(' · ')}</div></div><button type="button" class="ib ed" data-a="edit" aria-label="Edit task">${IC.pen}</button><button type="button" class="ib cx" data-a="close" aria-label="Close task">${IC.x}</button><span class="chev">${IC.chev}</span></div><div class="cd">`;
  if(t.col=='others'&&t.who)h+=`<div class="mu">${esc(t.who)}</div>`;
  if(t.note)h+=`<div class="mu">${esc(t.note)}</div>`;
  if(t.col=='done')h+=`<div class="mu">Done ${t.done?sd(t.done):''}</div>`;
  else if(t.date){h+=`<div class="mu">${t.col=='others'?'Expected':'Due'} ${sd(t.date)}${n<=1?' '+dpill(n):''}</div>`}
+ else if(t.col=='mine')h+='<div class="due"><span class="dp need">* Due date needed</span></div>';
  if(t.col=='others')h+=`<div class="mu">${t.nud.length?'Nudged '+sd(t.nud[t.nud.length-1])+(t.nud.length>1?` (${t.nud.length}×)`:''):'Not nudged yet'}</div>`;
  if(L.length)h+=`<div class="clp"><div class="bar2"><span style="width:${Math.round(nd/L.length*100)}%"></span></div>${nd} of ${L.length}</div>`+L.map((x,i)=>`<div class="cr2"><label class="cbw"><input type="checkbox" class="cb" data-i="${i}"${x.d?' checked':''} aria-label="${esc(x.t)}"></label><span class="ct${x.d?' done':''}">${esc(x.t)}</span></div>`).join('');
  if(tags.length||t.eff)h+=`<div class="tags">${tags.map(chipH).join('')}${t.eff?`<span class="pill eff">${t.eff}</span>`:''}</div>`;
@@ -427,7 +429,7 @@ M.onclick=e=>{if(Date.now()-lastDrag<400)return;const b=e.target.closest('button
   if(a=='edit')return openEd(t);
   if(a=='close'){openId=null;return render()}
   if(a=='nudge')t.nud.push(iso(today()));
-  if(a=='got')t.col='mine';
+  if(a=='got'){t.col='mine';if(!t.date){touch(t);return openEd(t)}}
   if(a=='done'){mv(t,'done');openId=null}
   return touch(t)}
  if(car()){openId=openId==t.id?null:t.id;justOpened=openId;return render()}
@@ -458,7 +460,7 @@ function dragEnd(drop){if(!D)return;clearTimeout(D.tm);const d=D;D=null;if(!d.on
  d.g.remove();$$('.over').forEach(x=>x.classList.remove('over'));$('#hint').classList.remove('show');
  M.classList.remove('dragging');document.body.classList.remove('dragging');lastDrag=Date.now();
  const t=S.tasks.find(x=>x.id==d.id),c=d.tc;
- if(drop&&t&&c&&c.dataset.col!=t.col){mv(t,c.dataset.col);touch(t)}else render()}
+ if(drop&&t&&c&&c.dataset.col!=t.col){mv(t,c.dataset.col);touch(t);if(t.col=='mine'&&!t.date)openEd(t)}else render()}
 addEventListener('pointerup',()=>dragEnd(1));addEventListener('pointercancel',()=>dragEnd(0));
 
 /* ---- phone: menu + bin pager ---- */
@@ -479,7 +481,9 @@ function openEd(t,src){
  $('#e_tags').innerHTML=S.tags.map(x=>`<button type="button" class="tgb${edit.tags.includes(x.id)?' on':''}" data-id="${x.id}" aria-pressed="${edit.tags.includes(x.id)}">${chipH(x)}</button>`).join('');
  $('#e_del').hidden=!t.id;const sb=$('#e_src');sb.hidden=!src;if(src){sb.className='src'+(src.warn?' warn':'');sb.innerHTML=src.h}
  colUi();renderCl();$('#ed').showModal()}
-function colUi(){const o=$('#e_col').value=='others';$('#e_wr').hidden=!o;$('#e_dl').textContent=o?'Expected':'Due'}
+function colUi(){const v=$('#e_col').value,o=v=='others',m=v=='mine';$('#e_wr').hidden=!o;
+ $('#e_dl').innerHTML=o?'Expected':m?'Due <span class="req" aria-hidden="true">*</span>':'Due';
+ $('#e_date').required=m;$('#e_date').setAttribute('aria-required',m)}
 $('#e_col').onchange=colUi;
 $('#e_tags').onclick=e=>{const p=e.target.closest('.tgb');if(p)p.setAttribute('aria-pressed',p.classList.toggle('on'))};
 $('#e_x').onclick=()=>$('#ed').close();

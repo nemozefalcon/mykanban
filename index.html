@@ -232,7 +232,7 @@ h1{font-size:24px}
 <div class="tool"><button type="button" class="cib" id="e_cl" aria-label="Add checklist" aria-pressed="false" title="Checklist"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5l1.8 1.8L8.5 5M3.5 12.5l1.8 1.8 3.2-3.3M3.5 18.5l1.8 1.8 3.2-3.3M12 7h9M12 13h9M12 19h9"/></svg></button></div></div>
 <label>Column</label><select id="e_col"></select>
 <div id="e_wr"><label>Who owes it</label><input id="e_who"></div>
-<div class="two"><div><label id="e_dl">Due</label><input id="e_date" type="date"></div>
+<div class="two"><div><label id="e_dl">Due</label><input id="e_date" type="date"><label class="ck" id="e_nw" style="margin-top:8px;font-size:14px"><input type="checkbox" id="e_need" style="width:18px;margin:0"> Due date needed</label></div>
 <div><label>Effort</label><select id="e_eff"><option value="">–</option><option>Short</option><option>Half day</option><option>Full day</option></select></div></div>
 <label>Tags</label><div class="tags" id="e_tags"></div>
 <div class="btns"><button type="button" id="e_del">Delete</button><button type="button" id="e_x">Cancel</button><button>Save</button></div>
@@ -389,14 +389,14 @@ function card(t){
  if(t.col=='others'&&t.who)sm.push(esc(t.who));
  if(t.col=='done')sm.push('Done '+(t.done?sd(t.done):''));
  else if(t.date)sm.push(n<=1?dpill(n):sd(t.date));
- else if(t.col=='mine')sm.push('<span class="dp need">* Due date needed</span>');
+ else if(t.need&&t.col!='liq')sm.push('<span class="dp need">* Due date needed</span>');
  if(L.length)sm.push(`<span class="sc">${IC.sm}${nd}/${L.length}</span>`);
  let h=`<div class="card${t.col=='done'?' dn':''}${openId===t.id?' open'+(justOpened===t.id?' anim':''):''}" data-id="${t.id}"${c?` style="--c:${c}"`:''}><div class="th"><div class="tw"><div class="ti">${esc(t.t)}</div><div class="sm">${sm.join(' · ')}</div></div><button type="button" class="ib ed" data-a="edit" aria-label="Edit task">${IC.pen}</button><button type="button" class="ib cx" data-a="close" aria-label="Close task">${IC.x}</button><span class="chev">${IC.chev}</span></div><div class="cd">`;
  if(t.col=='others'&&t.who)h+=`<div class="mu">${esc(t.who)}</div>`;
  if(t.note)h+=`<div class="mu">${esc(t.note)}</div>`;
  if(t.col=='done')h+=`<div class="mu">Done ${t.done?sd(t.done):''}</div>`;
  else if(t.date){h+=`<div class="mu">${t.col=='others'?'Expected':'Due'} ${sd(t.date)}${n<=1?' '+dpill(n):''}</div>`}
- else if(t.col=='mine')h+='<div class="due"><span class="dp need">* Due date needed</span></div>';
+ else if(t.need&&t.col!='liq')h+='<div class="due"><span class="dp need">* Due date needed</span></div>';
  if(t.col=='others')h+=`<div class="mu">${t.nud.length?'Nudged '+sd(t.nud[t.nud.length-1])+(t.nud.length>1?` (${t.nud.length}×)`:''):'Not nudged yet'}</div>`;
  if(L.length)h+=`<div class="clp"><div class="bar2"><span style="width:${Math.round(nd/L.length*100)}%"></span></div>${nd} of ${L.length}</div>`+L.map((x,i)=>`<div class="cr2"><label class="cbw"><input type="checkbox" class="cb" data-i="${i}"${x.d?' checked':''} aria-label="${esc(x.t)}"></label><span class="ct${x.d?' done':''}">${esc(x.t)}</span></div>`).join('');
  if(tags.length||t.eff)h+=`<div class="tags">${tags.map(chipH).join('')}${t.eff?`<span class="pill eff">${t.eff}</span>`:''}</div>`;
@@ -474,22 +474,23 @@ $('#pg').onclick=e=>{const b=e.target.closest('button');if(b)$$('.col')[b.datase
 
 /* ---- edit dialog ---- */
 function openEd(t,src){
- edit=t.id?t:{id:uid(),t:'',note:'',cl:[],col:t.col,who:'',date:'',eff:'',tags:[],nud:[],done:'',u:0,...t};
+ edit=t.id?t:{id:uid(),t:'',note:'',cl:[],col:t.col,who:'',date:'',eff:'',tags:[],nud:[],done:'',need:0,u:0,...t};
  CL=(edit.cl||[]).map(x=>({...x}));clOn=CL.length>0;
- $('#e_t').value=edit.t;$('#e_note').value=edit.note;$('#e_who').value=edit.who;$('#e_date').value=edit.date;$('#e_eff').value=edit.eff;
+ $('#e_t').value=edit.t;$('#e_note').value=edit.note;$('#e_who').value=edit.who;$('#e_date').value=edit.date;$('#e_need').checked=!!edit.need;$('#e_eff').value=edit.eff;
  $('#e_col').innerHTML=C.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');$('#e_col').value=edit.col;
  $('#e_tags').innerHTML=S.tags.map(x=>`<button type="button" class="tgb${edit.tags.includes(x.id)?' on':''}" data-id="${x.id}" aria-pressed="${edit.tags.includes(x.id)}">${chipH(x)}</button>`).join('');
  $('#e_del').hidden=!t.id;const sb=$('#e_src');sb.hidden=!src;if(src){sb.className='src'+(src.warn?' warn':'');sb.innerHTML=src.h}
  colUi();renderCl();$('#ed').showModal()}
-function colUi(){const v=$('#e_col').value,o=v=='others',m=v=='mine';$('#e_wr').hidden=!o;
- $('#e_dl').innerHTML=o?'Expected':m?'Due <span class="req" aria-hidden="true">*</span>':'Due';
-}
+function colUi(){const o=$('#e_col').value=='others',has=!!$('#e_date').value,nd=!has&&$('#e_need').checked;$('#e_wr').hidden=!o;
+ $('#e_nw').hidden=has;
+ $('#e_dl').innerHTML=(o?'Expected':'Due')+(nd?' <span class="req" aria-hidden="true">*</span>':'')}
+$('#e_date').oninput=colUi;$('#e_need').onchange=colUi;
 $('#e_col').onchange=colUi;
 $('#e_tags').onclick=e=>{const p=e.target.closest('.tgb');if(p)p.setAttribute('aria-pressed',p.classList.toggle('on'))};
 $('#e_x').onclick=()=>$('#ed').close();
 $('#e_del').onclick=()=>{if(confirm('Delete this task?')){edit.del=1;touch(edit);$('#ed').close()}};
 $('#ef').onsubmit=()=>{const c=$('#e_col').value;
- Object.assign(edit,{t:$('#e_t').value.trim(),note:$('#e_note').value,cl:clOn?CL.filter(x=>x.t.trim()).map(x=>({id:x.id,t:x.t.trim(),d:x.d?1:0})):[],who:$('#e_who').value,date:$('#e_date').value,eff:$('#e_eff').value,tags:$$('#e_tags .on').map(x=>x.dataset.id)});
+ Object.assign(edit,{t:$('#e_t').value.trim(),note:$('#e_note').value,cl:clOn?CL.filter(x=>x.t.trim()).map(x=>({id:x.id,t:x.t.trim(),d:x.d?1:0})):[],who:$('#e_who').value,date:$('#e_date').value,need:!$('#e_date').value&&$('#e_need').checked?1:0,eff:$('#e_eff').value,tags:$$('#e_tags .on').map(x=>x.dataset.id)});
  if(c!=edit.col)mv(edit,c);if(!S.tasks.includes(edit))S.tasks.push(edit);touch(edit)};
 
 /* ---- checklist inside the note box ---- */
